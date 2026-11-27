@@ -8,3 +8,12 @@
 *.cmi
 *.cmx
 *.mod
+# Набор языков по репозиториям конкретной машины (main-run-tests.sh --repos)
+build-dir/local.conf
+build-dir/local.conf.bak
+# Рабочие копии каталогов языков на время прогона (main-run-tests.sh)
+build-dir/work/
+# Временные скрипты gnuplot
+build-dir/tmp/
+# Временная заглушка для results
+build-dir/results/

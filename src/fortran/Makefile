@@ -1,6 +1,6 @@
 FC=gfortran
 FFLAGS=-O3
-EXE=nqueen matmul sudoku
+EXE=nqueen matmul sudoku bedcov
 
 all:$(EXE)
 
@@ -11,6 +11,9 @@ nqueen:nqueen.F90
 	$(FC) $(FFLAGS) -o $@ $<
 
 sudoku:sudoku.F90
+	$(FC) $(FFLAGS) -o $@ $<
+
+bedcov:bedcov.F90
 	$(FC) $(FFLAGS) -o $@ $<
 
 clean:
