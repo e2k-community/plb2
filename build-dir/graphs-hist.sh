@@ -32,14 +32,17 @@ echo "Processing JSON data from '$results_file' to collect information for '$tes
 
 # Язык (с версией из поля version, если ее нет в имени: "python-3.12") и среднее время через табуляцию,
 # отсортированные по времени; языки без этого теста пропускаются
-jq -r --arg test_name "$test_name" '
+# PLB_SKIP_LANGS — языки через запятую, которые на график не выводятся (в JSON остаются)
+jq -r --arg test_name "$test_name" --arg skip "$PLB_SKIP_LANGS" '
     def short_ver: (.version // "") as $v | (.language | test("gcc|nodejs")) as $major | (.language | test("^go(-|$)")) as $go
         | (([$v | match("[0-9]+\\.[0-9]+[0-9a-z.]*"; "g").string] | first)
            // ([$v | match("[0-9]+"; "g").string] | first)
            // (.language | capture("(?<v>[0-9][0-9.]*)$").v)?
            // "")
         | split(".") | .[0:(if $major then 1 else 2 end)] | join(".") | sub("\\.0$"; "") | if $go then sub("rc[0-9]+$"; "") else . end;  # gcc, gfortran и Node.js — только мажорная версия, Go — без rc
-    [.[] | {name: (if .version and (.language | test("[0-9]$") | not) then .language + "-" + short_ver else .language end),
+    ($skip | split(",")) as $skip
+    | [.[] | select(.language as $l | $skip | index([$l]) | not)
+         | {name: (if .version and (.language | test("[0-9]$") | not) then .language + "-" + short_ver else .language end),
             average: (.tests[] | select(.test_name == $test_name) | .average)}
          | select(.average != null)]
     | sort_by(.average)[] | "\(.name)\t\(.average)"

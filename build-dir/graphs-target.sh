@@ -30,7 +30,7 @@ else
   source_name="${source_name#results-}"
 fi
 
-# Подпись платформы в заголовке: второй аргумент (например, 'LoongArch 3A6000'), иначе имя прогона
+# Подпись платформы в заголовке: второй аргумент (например, 'LoongArch 3A6000-HV'), иначе имя прогона
 run_label="${2:-$source_name}"
 
 # Общее оформление (цвета Трамплин Электроникс, шрифт, заголовок с плашкой) — graphs-style.sh.
@@ -40,13 +40,15 @@ run_label="${2:-$source_name}"
 
 # По строке на пару язык/тест: язык, тест, среднее, ст. отклонение, замеры через пробел
 # и версия из поля version (первые две части номера) — для заголовка
-jq -r 'def short_ver: (.version // "") as $v | (.language | test("gcc|nodejs")) as $major | (.language | test("^go(-|$)")) as $go
+# PLB_SKIP_LANGS — языки через запятую, для которых графики не строятся (в JSON остаются)
+jq -r --arg skip "$PLB_SKIP_LANGS" 'def short_ver: (.version // "") as $v | (.language | test("gcc|nodejs")) as $major | (.language | test("^go(-|$)")) as $go
         | (([$v | match("[0-9]+\\.[0-9]+[0-9a-z.]*"; "g").string] | first)
            // ([$v | match("[0-9]+"; "g").string] | first)
            // (.language | capture("(?<v>[0-9][0-9.]*)$").v)?
            // "")
         | split(".") | .[0:(if $major then 1 else 2 end)] | join(".") | sub("\\.0$"; "") | if $go then sub("rc[0-9]+$"; "") else . end;  # gcc, gfortran и Node.js — только мажорная версия, Go — без rc
-       .[] | .language as $lang | (if .version and (.language | test("[0-9]$") | not) then short_ver else "" end) as $ver | .tests[]
+       ($skip | split(",")) as $skip
+       | .[] | select(.language as $l | $skip | index([$l]) | not) | .language as $lang | (if .version and (.language | test("[0-9]$") | not) then short_ver else "" end) as $ver | .tests[]
        | [$lang, .test_name, .average, .standard_deviation, (.elapsed_times | map(tostring) | join(" ")), $ver]
        | @tsv' "$data_file" |
 while IFS=$'\t' read -r language test_name average std_dev elapsed_times version; do
